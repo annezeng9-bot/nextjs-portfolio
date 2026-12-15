@@ -48,7 +48,6 @@ export default function WorkPage() {
             </div>
             <h2 className={styles.cardTitle}>{p.title}</h2>
             <p className={styles.cardDesc}>{p.description}</p>
-            <span className={styles.arrow}>→</span>
           </a>
         ))}
       </div>

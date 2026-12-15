@@ -39,6 +39,22 @@
 .h3 { background: #ff7a45; }
 .h4 { background: var(--or); }
 .out { background: transparent; }
+
+/* loading: shimmer bars and a wave across the heatmap and hour chart */
+.sk {
+  display: inline-block; height: 0.8em; max-width: 100%; border-radius: 3px; vertical-align: middle;
+  background: linear-gradient(100deg, #f1f1f1 30%, #ffe3d6 50%, #f1f1f1 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.facts dd .sk { display: block; height: 11px; margin-top: 6px; }
+.facts dd b .sk { height: 15px; margin-top: 0; }
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.wave i:not(.out) { animation: wave 1.6s ease-in-out infinite; }
+.wave rect { animation: waveFill 1.6s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { background: #f1f1f1; } 50% { background: #ffd6c4; } }
+@keyframes waveFill { 0%, 100% { fill: #f1f1f1; } 50% { fill: #ffd6c4; } }
+@media (prefers-reduced-motion: reduce) { .sk, .wave i, .wave rect { animation: none; } }
 .offline { font-family: var(--mono); font-size: 12px; color: #666; padding: 24px 0; border-top: 0.5px solid var(--grey-200); border-bottom: 0.5px solid var(--grey-200); margin-top: 14px; }
 
 /* bottom row */

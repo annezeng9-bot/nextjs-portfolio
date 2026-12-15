@@ -1,8 +1,7 @@
 // This year's listening from ListenBrainz (public data, no key). Past years live in
-// app/data/music/history.json. Cached for an hour so ListenBrainz sees one burst per hour.
+// app/data/music/history.json. Vercel's CDN keeps the answer for an hour and, after that,
+// keeps serving the old copy instantly while it fetches a fresh one in the background.
 import { fetchListens, local, summarize } from '@/app/data/music/stats.mjs';
-
-export const revalidate = 3600;
 
 export async function GET() {
   try {
@@ -15,7 +14,7 @@ export async function GET() {
       year: ty,
       yesterday: (s.days as Record<string, number>)[`${y.getUTCFullYear()}-${y.getUTCMonth()}-${y.getUTCDate()}`] ?? 0,
       months: s.months.map((n: number, m: number) => (m > tm ? null : n)), // future months blank, not zero
-    });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=604800' } });
   } catch (e) {
     return Response.json({ error: String(e) }, { status: 502 });
   }

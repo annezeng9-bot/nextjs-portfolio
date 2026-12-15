@@ -54,6 +54,8 @@ export default function Listening() {
       .catch(() => setFailed(true));
   }, []);
 
+  const loading = !live && !failed;
+  const sk = (w: string) => <span className={styles.sk} style={{ width: w }} aria-hidden="true" />;
   const offline = <p className={styles.offline}>ListenBrainz isn&apos;t answering right now.</p>;
 
   // Heatmap: 53 week-columns from the first Sunday on or before Jan 1.
@@ -62,7 +64,7 @@ export default function Listening() {
   const maxDay = live ? Math.max(1, ...Object.values(live.days)) : 1;
   const shade = (n: number) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / maxDay) * 4)));
 
-  const maxMonth = live ? Math.max(1, ...Object.values(months).flat().filter((n): n is number => n !== null)) : 1;
+  const maxMonth = Math.max(1, ...Object.values(months).flat().filter((n): n is number => n !== null));
   const line = (vals: (number | null)[]) =>
     vals.map((v, i) => (v === null ? '' : `${i === 0 || vals[i - 1] === null ? 'M' : 'L'}${(i / 11) * 1020 + 10} ${200 - (v / maxMonth) * 180}`)).join(' ');
 
@@ -77,28 +79,28 @@ export default function Listening() {
             <div className={`${styles.vinyl} ${track?.live ? styles.spin : ''}`} aria-hidden="true" />
             <p>
               {track ? <>{track.name} · {track.artist}</> : npFailed ? 'Nothing, apparently' : 'Checking…'}
-              <small>{npFailed ? 'ListenBrainz isn\u2019t answering' : track?.live ? 'Now playing, via ListenBrainz' : 'Last played, via ListenBrainz'}</small>
+              <small>{npFailed ? 'ListenBrainz isn\u2019t answering' : !track ? '\u00a0' : track.live ? 'Now playing, via ListenBrainz' : 'Last played, via ListenBrainz'}</small>
             </p>
           </div>
         </div>
         <div className={styles.nums}>
-          <div><p className={styles.k}>Scrobbles since {years[0]}</p><p className={styles.v}>{live ? total.toLocaleString() : '—'}</p></div>
-          <div><p className={styles.k}>Yesterday</p><p className={`${styles.v} ${styles.or}`}>{live ? live.yesterday : '—'}</p></div>
+          <div><p className={styles.k}>Scrobbles since {years[0]}</p><p className={styles.v}>{live ? total.toLocaleString() : failed ? '—' : sk('5.5ch')}</p></div>
+          <div><p className={styles.k}>Yesterday</p><p className={`${styles.v} ${styles.or}`}>{live ? live.yesterday : failed ? '—' : sk('2ch')}</p></div>
         </div>
       </div>
 
       <section className={styles.heat}>
         <div className={styles.row}>
-          <h2 className={styles.k}>Every day of {thisYear}</h2>
+          <h2 className={styles.k}>Every day of {thisYear}{loading && <span className={styles.or} role="status"> · counting this year&apos;s plays…</span>}</h2>
           <p className={styles.k} aria-hidden="true">Less {[0, 1, 2, 3, 4].map(n => <i key={n} className={styles[`h${n}`]} />)} More</p>
         </div>
         {failed ? offline : (
           <div className={styles.scroll}>
-            <div className={styles.grid}>
-              {cells.map(d => {
+            <div className={`${styles.grid} ${loading ? styles.wave : ''}`}>
+              {cells.map((d, i) => {
                 const n = live?.days[dayKey(d)] ?? 0;
                 const out = d.getFullYear() !== thisYear || d > now;
-                return <i key={d.getTime()} className={out ? styles.out : styles[`h${shade(n)}`]} title={out ? undefined : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${n}`} />;
+                return <i key={d.getTime()} style={loading ? { animationDelay: `${Math.floor(i / 7) * 30}ms` } : undefined} className={out ? styles.out : styles[`h${shade(n)}`]} title={out ? undefined : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${n}`} />;
               })}
             </div>
           </div>
@@ -115,7 +117,13 @@ export default function Listening() {
               ))}
             </div>
           </div>
-          {!Y ? (failed ? offline : <p className={styles.offline}>Counting…</p>) : (
+          {!Y ? (failed ? offline : (
+            <dl className={styles.facts} aria-busy="true">
+              {['Most played', 'On repeat', 'Biggest day', 'Longest streak', 'Artists'].map((t, i) => (
+                <div key={t}><dt>{t}</dt><dd><b>{sk(['9ch', '6ch', '5ch', '7ch', '4ch'][i])}</b>{sk('12ch')}</dd>{sk('7ch')}</div>
+              ))}
+            </dl>
+          )) : (
             <dl className={styles.facts}>
               <div><dt>Most played</dt><dd><b>{Y.topSong.track}</b>{Y.topSong.artist}</dd><span>{Y.topSong.n} plays</span></div>
               <div><dt>On repeat</dt><dd><b>{Y.repeat.track}</b>{Y.repeat.artist}</dd><span>{Y.repeat.n}× on {fmtDay(Y.repeat.day)}</span></div>
@@ -128,6 +136,14 @@ export default function Listening() {
 
         <section>
           <h2 className={styles.k}>When, {year}</h2>
+          {!Y && !failed && (
+            <svg viewBox="0 0 480 180" className={`${styles.svg} ${styles.wave}`} aria-hidden="true">
+              {Array.from({ length: 24 }, (_, h) => {
+                const ht = 20 + 110 * Math.max(0, Math.sin(((h - 5) / 24) * Math.PI * 1.2));
+                return <rect key={h} x={h * 20 + 2} y={160 - ht} width="16" height={ht} style={{ animationDelay: `${h * 40}ms` }} />;
+              })}
+            </svg>
+          )}
           {Y && (
             <>
               <svg viewBox="0 0 480 180" className={styles.svg} role="img" aria-label={`Plays by hour of day in ${year}, peaking at ${fmtHour(peak)}`}>

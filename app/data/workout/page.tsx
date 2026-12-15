@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import DashNav from '@/components/DashNav';
 import { IBM_Plex_Mono } from 'next/font/google';
 import styles from './workout.module.css';
@@ -61,11 +61,17 @@ const lifts = LIFTS.flatMap(([name, label]) => {
   hits.forEach((sets, i) => sets.forEach(st => { if (score(st) > score(best)) { best = st; bestIdx = i; } }));
   const top = (sets: Set[]) => Math.max(...sets.map(st => (bw ? st.r : st.w ?? 0)));
   const delta = Math.round(top(hits[hits.length - 1]) - top(hits[0]));
+  const series = sessions.flatMap(s => {
+    const ex = s.exercises.find(e => e.name === name);
+    return ex && working(ex).length ? [{ t: s.d.getTime(), v: top(working(ex)) }] : [];
+  });
   return [{
     label,
     best: `${bw ? 'BW' : Math.round(best.w ?? 0)} × ${best.r}`,
     pr: bestIdx === hits.length - 1,
     change: delta === 0 ? 'same' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${bw ? 'reps' : 'lb'}`,
+    up: delta > 0,
+    series,
   }];
 });
 
@@ -95,12 +101,56 @@ const monthLabels = sessions.map((x, i) => {
   return fmt(x.d, { month: 'short' });
 });
 
+// Which weekday the sessions land on, Monday first.
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const byDay = DAYS.map((_, i) => sessions.filter(s => (s.d.getDay() + 6) % 7 === i).length);
+const favDay = DAYS[byDay.indexOf(Math.max(...byDay))];
+
+const T0 = first.d.getTime(), T1 = last.d.getTime();
+// Sparkline across the whole date range: faint line for each session, bold staircase for best-so-far.
+function spark(series: { t: number; v: number }[]) {
+  const lo = Math.min(...series.map(p => p.v)), hi = Math.max(...series.map(p => p.v));
+  const X = (t: number) => 4 + ((t - T0) / (T1 - T0 || 1)) * 192;
+  const Y = (v: number) => 46 - (hi === lo ? 21 : ((v - lo) / (hi - lo)) * 42);
+  const raw = series.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ');
+  let best = -Infinity, step = '';
+  series.forEach((p, i) => {
+    const y = Y(Math.max(best, p.v));
+    step += i ? ` H${X(p.t).toFixed(1)} V${y.toFixed(1)}` : `M${X(p.t).toFixed(1)} ${y.toFixed(1)}`;
+    best = Math.max(best, p.v);
+  });
+  step += ` H${X(T1).toFixed(1)}`;
+  const pk = series.find(p => p.v === hi)!;
+  return { raw, step, peak: [X(pk.t), Y(hi)] };
+}
+
+// Counts up from 0 on first paint; reduced-motion users get the number straight away.
+function useCountUp(target: number, ms = 1100) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void setN(target);
+    let raf = 0; const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setN(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return n;
+}
+
 const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(Math.round(n)));
 const setText = (name: string, st: Set) => `${st.w ? Math.round(st.w * 10) / 10 : name === 'Pull Up' ? 'BW' : '–'}×${st.r}`;
 
 export default function WorkoutPage() {
   const [sel, setSel] = useState(sessions.length - 1);
   const s = sessions[sel];
+  const volK = useCountUp(Math.round(totalVol / 1000));
+  const sessN = useCountUp(sessions.length);
+  const puN = useCountUp(totalPullups);
+  const minN = useCountUp(avgMins);
 
   return (
     <div className={`${styles.wrap} ${mono.variable}`}>
@@ -112,10 +162,10 @@ export default function WorkoutPage() {
       </header>
 
       <div className={styles.band}>
-        <div><p className={styles.k}>Total volume</p><p className={styles.v}>{Math.round(totalVol / 1000)},000 lb</p><p className={styles.s}>≈ {buses} city buses</p></div>
-        <div><p className={styles.k}>Sessions</p><p className={styles.v}>{sessions.length}</p><p className={styles.s}>{(sessions.length / weeks).toFixed(1)} / week</p></div>
-        <div><p className={styles.k}>Pull-ups</p><p className={styles.v}>{totalPullups}</p><p className={styles.s}>working sets</p></div>
-        <div><p className={styles.k}>Avg session</p><p className={styles.v}>{avgMins}m</p><p className={styles.s}>incl. phone time</p></div>
+        <div><p className={styles.k}>Total volume</p><p className={styles.v}>{volK},000 lb</p><p className={styles.s}>≈ {buses} city buses</p></div>
+        <div><p className={styles.k}>Sessions</p><p className={styles.v}>{sessN}</p><p className={styles.s}>{(sessions.length / weeks).toFixed(1)} / week</p></div>
+        <div><p className={styles.k}>Pull-ups</p><p className={styles.v}>{puN}</p><p className={styles.s}>working sets</p></div>
+        <div><p className={styles.k}>Avg session</p><p className={styles.v}>{minN}m</p><p className={styles.s}>incl. phone time</p></div>
       </div>
 
       <section className={styles.plates}>
@@ -129,7 +179,7 @@ export default function WorkoutPage() {
               <button
                 key={x.date + x.title}
                 className={`${x.volume === maxVol ? styles.peak : ''} ${i === sel ? styles.on : ''}`}
-                style={{ height: `${18 + 82 * (x.volume / maxVol)}%` }}
+                style={{ height: `${18 + 82 * (x.volume / maxVol)}%`, animationDelay: `${i * 18}ms` }}
                 onClick={() => setSel(i)}
                 aria-pressed={i === sel}
                 aria-label={`${fmt(x.d, { month: 'short', day: 'numeric' })}, ${x.title}, ${x.volume.toLocaleString()} lb`}
@@ -157,34 +207,55 @@ export default function WorkoutPage() {
         </div>
       </section>
 
+      <section className={styles.lifts}>
+        <div className={styles.ph}>
+          <h2>The lifts</h2>
+          <p className={styles.k}>Faint line: each session. Bold: best so far. Lime dot: the day it happened.</p>
+        </div>
+        <div className={styles.cards}>
+          {lifts.map(l => {
+            const sp = spark(l.series);
+            return (
+              <div key={l.label} className={styles.card}>
+                <p className={styles.k}>{l.label}</p>
+                <p className={styles.best}>{l.best}{l.pr && <span className={styles.pr}>PR</span>}</p>
+                <svg viewBox="0 0 200 50" className={styles.spark} role="img" aria-label={`${l.label}: ${l.series.length} sessions, ${l.change} from first to latest`}>
+                  <path d={sp.raw} className={styles.raw} />
+                  <path d={sp.step} pathLength={1} />
+                  <circle cx={sp.peak[0]} cy={sp.peak[1]} r="4" className={styles.dot} />
+                </svg>
+                <p className={`${styles.chg} ${l.up ? styles.up : ''}`}>{l.change} <span>first → latest · {l.series.length}×</span></p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className={styles.log}>
-        <table>
-          <thead><tr><th>Lift</th><th>Best set</th><th>First → latest</th></tr></thead>
-          <tbody>
-            {lifts.map(l => (
-              <tr key={l.label}>
-                <td>{l.label}</td>
-                <td>{l.best}{l.pr && <span className={styles.pr}>PR</span>}</td>
-                <td>{l.change}</td>
-              </tr>
+        <section>
+          <div className={styles.ph}><h2>The split</h2><p className={styles.k}>Volume by muscle group</p></div>
+          <div className={styles.split} role="img" aria-label={groups.map(([g, v]) => `${g} ${Math.round((v / groupTotal) * 100)}%`).join(', ')}>
+            {groups.map(([g, v], i) => (
+              <span key={g} style={{ flexGrow: v, animationDelay: `${i * 90}ms` }} className={styles[`g${i}`]} title={`${g}: ${k(v)} lb`} />
             ))}
-          </tbody>
-        </table>
-        <table>
-          <thead><tr><th>Muscle group</th><th>Share</th><th>Volume</th></tr></thead>
-          <tbody>
-            {groups.map(([g, v]) => {
-              const pct = Math.round((v / groupTotal) * 100);
-              return (
-                <tr key={g}>
-                  <td>{g}</td>
-                  <td><span aria-hidden="true" className={styles.blocks}>{'█'.repeat(Math.max(1, Math.round(pct / 4)))}</span> {pct}%</td>
-                  <td>{k(v)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+          </div>
+          <ul className={styles.legend}>
+            {groups.map(([g, v], i) => (
+              <li key={g}><i className={styles[`g${i}`]} />{g}<b>{Math.round((v / groupTotal) * 100)}%</b><span>{k(v)}</span></li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <div className={styles.ph}><h2>Gym days</h2><p className={styles.k}>{favDay}s, mostly</p></div>
+          <div className={styles.days}>
+            {byDay.map((n, i) => (
+              <div key={DAYS[i]}>
+                <span className={n === Math.max(...byDay) ? styles.fav : undefined} style={{ height: `${(n / Math.max(...byDay)) * 100}%`, animationDelay: `${i * 60}ms` }}><b>{n}</b></span>
+                <p>{DAYS[i]}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
       <p className={styles.foot}>Logged in Hevy. Volume is weight × reps on working sets; bodyweight counts as {BW} lb on pull-ups, push-ups and dips.</p>

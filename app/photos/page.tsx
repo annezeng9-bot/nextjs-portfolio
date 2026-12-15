@@ -94,6 +94,7 @@ const allPhotos: Record<string, Photo[]> = {
 function VideoCard({ item }: { item: Photo }) {
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   function handlePlay() {
@@ -104,13 +105,13 @@ function VideoCard({ item }: { item: Photo }) {
 
   return (
     <div
-      className={styles.card}
+      className={`${styles.card} ${loaded ? '' : styles.loading}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={!playing ? handlePlay : undefined}
       style={{ cursor: playing ? 'default' : 'pointer' }}
     >
-      <div style={{ position: 'relative', width: '100%', paddingBottom: playing ? 0 : aspectPct, background: '#111', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', width: '100%', paddingBottom: playing ? 0 : aspectPct, aspectRatio: playing && !loaded ? `${item.w} / ${item.h}` : undefined, background: loaded ? '#111' : undefined, overflow: 'hidden' }}>
         <video
           ref={videoRef}
           playsInline
@@ -120,6 +121,7 @@ function VideoCard({ item }: { item: Photo }) {
           preload="auto"
           controls={playing}
           onEnded={() => setPlaying(false)}
+          onLoadedData={() => setLoaded(true)}
           style={{ position: playing ? 'static' : 'absolute', top: 0, left: 0, width: '100%', height: playing ? 'auto' : '100%', display: 'block', objectFit: 'cover', pointerEvents: playing ? 'auto' : 'none' }}
         >
           <source src={item.src} type="video/mp4" />
@@ -150,10 +152,11 @@ function MediaCard({ item, priority }: { item: Photo; priority?: boolean }) {
 
 function PhotoCard({ photo, priority }: { photo: Photo; priority?: boolean }) {
   const [hovered, setHovered] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const ratio = photo.h && photo.w ? `${photo.w} / ${photo.h}` : '3 / 2';
   return (
     <div
-      className={styles.card}
+      className={`${styles.card} ${loaded ? '' : styles.loading}`}
       style={{ aspectRatio: ratio }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -165,7 +168,8 @@ function PhotoCard({ photo, priority }: { photo: Photo; priority?: boolean }) {
         height={photo.h}
         priority={priority}
         sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1100px) 33vw, 25vw"
-        className={styles.cardImg}
+        className={`${styles.cardImg} ${loaded ? styles.shown : ''}`}
+        onLoad={() => setLoaded(true)}
       />
       {(photo.location || photo.year) && (
         <div className={styles.overlay} style={{ opacity: hovered ? 1 : 0 }}>
@@ -205,7 +209,7 @@ export default function PhotosPage() {
 
       <div className={gridClass}>
         {photos.map((item, i) => (
-          <MediaCard key={i} item={item} priority={i < 8} />
+          <MediaCard key={item.src} item={item} priority={i < 8} />
         ))}
         {photos.length === 0 && (
           <p className={styles.empty}>No photos yet in this category.</p>

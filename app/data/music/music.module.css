@@ -52,12 +52,17 @@
 .yrs button:hover { border-color: var(--black); color: var(--black); }
 .yrs button[aria-pressed='true'] { background: var(--or); border-color: var(--or); color: #fff; }
 
-.chart { list-style: none; margin-top: 14px; }
-.chart li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--grey-200); }
-.chart li > span:first-child { font-family: var(--font-monument-black), sans-serif; font-size: 18px; color: var(--grey-400); }
-.chart li > span:first-child.or { color: var(--or); }
-.chart b { font-weight: 500; font-size: 15px; }
-.chart li > span:last-child { font-family: var(--mono); font-size: 12px; color: #666; }
+.facts { margin-top: 14px; }
+.facts div { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--grey-200); }
+.facts dt { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #666; }
+.facts dd { font-size: 13px; color: #666; min-width: 0; }
+.facts dd b { display: block; font-weight: 500; font-size: 15px; color: var(--black); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facts span { font-family: var(--mono); font-size: 12px; color: var(--or); white-space: nowrap; }
+.svg rect { fill: var(--grey-300); }
+.svg rect.peak { fill: var(--or); }
+.note { font-size: 13px; color: #666; margin-top: 10px; }
+.note b { color: var(--black); font-weight: 500; }
+.rhythm { margin-top: 48px; }
 
 .svg { width: 100%; margin-top: 14px; overflow: visible; }
 .svg line { stroke: var(--grey-200); }
@@ -85,4 +90,7 @@ path.old3 { stroke: #e0e0e0; }
   .nums > div + div { margin-top: 0; }
   .v { font-size: 28px; }
   .two { grid-template-columns: 1fr; }
+  .facts div { grid-template-columns: 1fr auto; }
+  .facts dt { grid-column: 1 / -1; }
+  .rhythm .svg { min-width: 640px; }
 }

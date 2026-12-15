@@ -11,17 +11,25 @@ const light = localFont({ src: '../../../public/fonts/PPMonumentExtended-Light.o
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono' });
 
 // Finished years, snapshotted by build-history.mjs. This year comes live from /api/listening.
-const HISTORY = history as unknown as Record<string, { months: number[]; top: [string, number][] }>;
+type Song = { track: string; artist: string; n: number };
+type Year = {
+  months: (number | null)[];
+  hours: number[];
+  total: number;
+  artists: number;
+  topArtist: { name: string; n: number };
+  topSong: Song;
+  repeat: Song & { day: string };
+  bigDay: { day: string; n: number };
+  streak: { days: number; from: string; to: string };
+};
+const HISTORY = history as unknown as Record<string, Year>;
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
-type Live = {
-  year: number;
-  yesterday: number;
-  days: Record<string, number>;
-  months: (number | null)[];
-  top: [string, number][];
-};
+type Live = Year & { year: number; yesterday: number; days: Record<string, number> };
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const fmtDay = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const fmtHour = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
 export default function Listening() {
   const now = new Date();
@@ -34,7 +42,8 @@ export default function Listening() {
   const months: Record<number, (number | null)[]> = Object.fromEntries(Object.entries(HISTORY).map(([y, v]) => [y, v.months]));
   if (live) months[thisYear] = live.months;
   const total = Object.values(months).flat().reduce<number>((a, n) => a + (n ?? 0), 0);
-  const top = year === thisYear ? live?.top ?? [] : HISTORY[year].top;
+  const Y: Year | null = year === thisYear ? live : HISTORY[year];
+  const peak = Y ? Y.hours.indexOf(Math.max(...Y.hours)) : 0;
 
   const { track, failed: npFailed } = useNowPlaying();
 
@@ -55,7 +64,7 @@ export default function Listening() {
 
   const maxMonth = live ? Math.max(1, ...Object.values(months).flat().filter((n): n is number => n !== null)) : 1;
   const line = (vals: (number | null)[]) =>
-    vals.map((v, i) => (v === null ? '' : `${i === 0 || vals[i - 1] === null ? 'M' : 'L'}${(i / 11) * 500 + 10} ${200 - (v / maxMonth) * 180}`)).join(' ');
+    vals.map((v, i) => (v === null ? '' : `${i === 0 || vals[i - 1] === null ? 'M' : 'L'}${(i / 11) * 1020 + 10} ${200 - (v / maxMonth) * 180}`)).join(' ');
 
   return (
     <div className={`${styles.wrap} ${light.variable} ${mono.variable}`}>
@@ -99,36 +108,58 @@ export default function Listening() {
       <div className={styles.two}>
         <section>
           <div className={styles.row}>
-            <h2 className={styles.k}>Top artists</h2>
+            <h2 className={styles.k}>The year in numbers</h2>
             <div className={styles.yrs}>
               {years.map(y => (
                 <button key={y} onClick={() => setYear(y)} aria-pressed={y === year}>{y}</button>
               ))}
             </div>
           </div>
-          <ol className={styles.chart}>
-            {top.map(([name, plays], i) => (
-              <li key={name}><span className={i === 0 ? styles.or : undefined}>{i + 1}</span><b>{name}</b><span>{plays.toLocaleString()} plays</span></li>
-            ))}
-          </ol>
+          {!Y ? (failed ? offline : <p className={styles.offline}>Counting…</p>) : (
+            <dl className={styles.facts}>
+              <div><dt>Most played</dt><dd><b>{Y.topSong.track}</b>{Y.topSong.artist}</dd><span>{Y.topSong.n} plays</span></div>
+              <div><dt>On repeat</dt><dd><b>{Y.repeat.track}</b>{Y.repeat.artist}</dd><span>{Y.repeat.n}× on {fmtDay(Y.repeat.day)}</span></div>
+              <div><dt>Biggest day</dt><dd><b>{fmtDay(Y.bigDay.day)}</b>{Math.round(Y.bigDay.n * 3.3 / 60)} hours, give or take</dd><span>{Y.bigDay.n} plays</span></div>
+              <div><dt>Longest streak</dt><dd><b>{Y.streak.days} days</b>{fmtDay(Y.streak.from)} – {fmtDay(Y.streak.to)}</dd><span>no day off</span></div>
+              <div><dt>Artists</dt><dd><b>{Y.artists.toLocaleString()}</b>Mostly {Y.topArtist.name}</dd><span>{Y.topArtist.n} plays</span></div>
+            </dl>
+          )}
         </section>
 
         <section>
-          <h2 className={styles.k}>Monthly rhythm, {thisYear - 3}–{thisYear}</h2>
-          {failed ? offline : (
-            <svg viewBox="0 0 520 220" className={styles.svg} role="img" aria-label={`Scrobbles per month, ${thisYear - 3} to ${thisYear}`}>
-              {[20, 110, 200].map(y => <line key={y} x1="0" x2="520" y1={y} y2={y} />)}
-              {Object.entries(months).map(([y, vals]) => (
-                <path key={y} d={line(vals)} className={+y === thisYear ? styles.cur : styles[`old${thisYear - +y}`]} />
-              ))}
-              {MONTHS.map((m, i) => <text key={i} x={(i / 11) * 500 + 10} y="216">{m}</text>)}
-            </svg>
+          <h2 className={styles.k}>When, {year}</h2>
+          {Y && (
+            <>
+              <svg viewBox="0 0 480 180" className={styles.svg} role="img" aria-label={`Plays by hour of day in ${year}, peaking at ${fmtHour(peak)}`}>
+                {Y.hours.map((n, h) => {
+                  const ht = (n / Math.max(...Y.hours)) * 150;
+                  return <rect key={h} x={h * 20 + 2} y={160 - ht} width="16" height={ht} className={h === peak ? styles.peak : undefined}><title>{`${fmtHour(h)}: ${n}`}</title></rect>;
+                })}
+                {[0, 6, 12, 18].map(h => <text key={h} x={h * 20 + 10} y="176">{fmtHour(h)}</text>)}
+              </svg>
+              <p className={styles.note}>Busiest hour: <b>{fmtHour(peak)}</b>. Quietest: {fmtHour(Y.hours.indexOf(Math.min(...Y.hours)))}.</p>
+            </>
           )}
-          {!failed && <p className={styles.legend}>
-            {[3, 2, 1, 0].map(o => <span key={o} className={o === 0 ? styles.cur : styles[`old${o}`]}>{thisYear - o}</span>)}
-          </p>}
         </section>
       </div>
+
+      <section className={styles.rhythm}>
+        <h2 className={styles.k}>Monthly rhythm, {thisYear - 3}–{thisYear}</h2>
+        {failed ? offline : (
+          <div className={styles.scroll}>
+            <svg viewBox="0 0 1040 220" className={styles.svg} role="img" aria-label={`Scrobbles per month, ${thisYear - 3} to ${thisYear}`}>
+            {[20, 110, 200].map(y => <line key={y} x1="0" x2="1040" y1={y} y2={y} />)}
+            {Object.entries(months).map(([y, vals]) => (
+              <path key={y} d={line(vals)} className={+y === thisYear ? styles.cur : styles[`old${thisYear - +y}`]} />
+            ))}
+            {MONTHS.map((m, i) => <text key={i} x={(i / 11) * 1020 + 10} y="216">{m}</text>)}
+          </svg>
+          </div>
+        )}
+        {!failed && <p className={styles.legend}>
+          {[3, 2, 1, 0].map(o => <span key={o} className={o === 0 ? styles.cur : styles[`old${o}`]}>{thisYear - o}</span>)}
+        </p>}
+      </section>
     </div>
   );
 }

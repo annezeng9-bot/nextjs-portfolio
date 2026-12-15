@@ -104,7 +104,7 @@ export default function VideoPage() {
 
       <section className={styles.section}>
         <h2 className={styles.label}>Live production</h2>
-        <div className={styles.grid}>{live.map(c => <Loop key={c.src} {...c} />)}</div>
+        <div className={`${styles.grid} ${styles.wide}`}>{live.map(c => <Loop key={c.src} {...c} />)}</div>
       </section>
 
       <footer className={styles.footer}>

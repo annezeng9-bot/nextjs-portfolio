@@ -1,122 +1,110 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './video.module.css';
 
-// Compressed from the originals with ffmpeg (CRF 26, ~3 Mbps); posters are the frame at 3s.
-const postcards = [
+type Clip = { src: string; poster: string; title: string; detail: string; length?: string; ratio: string };
+
+// All files compressed with ffmpeg; posters are a single frame from each clip.
+const postcards: Clip[] = [
   ['Vigan', 'Philippines', '0:35'], ['Laoag', 'Philippines', '0:50'], ['Pagudpud', 'Philippines', '0:45'],
   ['Alishan', 'Taiwan', '0:48'], ['Chiayi', 'Taiwan', '0:36'], ['Sun Moon Lake', 'Taiwan', '0:57'],
   ['Taichung', 'Taiwan', '0:49'], ['Taipei', 'Taiwan', '0:52'], ['Hong Kong', 'Hong Kong', '0:48'],
-].map(([place, country, length], i) => ({ src: `/videos/postcards/postcard-${i + 1}.mp4`, poster: `/videos/postcards/postcard-${i + 1}.jpg`, place, country, length }));
+].map(([title, detail, length], i) => ({
+  src: `/videos/postcards/postcard-${i + 1}.mp4`, poster: `/videos/postcards/postcard-${i + 1}.jpg`, title, detail, length, ratio: '1080 / 800',
+}));
+
+const travel: Clip[] = [
+  { src: '/videos/travel/new-york.mp4', poster: '/videos/travel/new-york.jpg', title: 'New York', detail: 'Part I', length: '1:00', ratio: '500 / 376' },
+  { src: '/videos/travel/new-york-food-tour.mp4', poster: '/videos/travel/new-york-food-tour.jpg', title: 'New York', detail: 'Food tour', length: '1:00', ratio: '500 / 376' },
+];
+
+const live: Clip[] = [
+  { src: '/videos/live/BoBStream.mp4', poster: '/videos/live/BoBStream.jpg', title: 'Band of Barbells Homecoming', detail: 'Powerlifting', ratio: '16 / 9' },
+  { src: '/videos/live/MarchMadness.mp4', poster: '/videos/live/MarchMadness.jpg', title: 'Band of Barbells March Madness', detail: 'Powerlifting', ratio: '16 / 9' },
+  { src: '/videos/live/ApexCupStream.mp4', poster: '/videos/live/ApexCupStream.jpg', title: 'Afterburn Apex Cup', detail: 'Paddle erg', ratio: '16 / 9' },
+];
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Hover plays a silent preview; click plays from the start with sound and controls.
-function Postcard({ src, poster, place, country, length }: (typeof postcards)[number]) {
+function Tile({ src, poster, title, detail, length, ratio }: Clip) {
   const ref = useRef<HTMLVideoElement>(null);
   const [full, setFull] = useState(false);
   const v = () => ref.current!;
   return (
-    <figure className={styles.postcard}>
+    <figure className={styles.tile}>
       <div
-        className={styles.pcWrap}
-        onMouseEnter={() => { if (!full) { v().muted = true; v().play().catch(() => {}); } }}
+        className={styles.frame}
+        style={{ aspectRatio: ratio }}
+        onMouseEnter={() => { if (!full && !reduced()) { v().muted = true; v().play().catch(() => {}); } }}
         onMouseLeave={() => { if (!full) { v().pause(); v().currentTime = 0; } }}
       >
-        <video ref={ref} src={src} poster={poster} preload="none" playsInline loop={!full} controls={full} className={styles.pcVideo} onEnded={() => setFull(false)} />
+        <video ref={ref} src={src} poster={poster} preload="none" playsInline loop={!full} controls={full} onEnded={() => setFull(false)} />
         {!full && (
-          <button className={styles.pcPlay} aria-label={`Play ${place}, ${country}, ${length}`} onClick={() => { setFull(true); v().currentTime = 0; v().muted = false; v().play(); }}>
+          <button className={styles.play} aria-label={`Play ${title}, ${detail}${length ? `, ${length}` : ''}`} onClick={() => { setFull(true); v().currentTime = 0; v().muted = false; v().play(); }}>
             <span>▶ {length}</span>
           </button>
         )}
       </div>
-      <figcaption>{place}<span>{country}</span></figcaption>
+      <figcaption>{title}<span>{detail}</span></figcaption>
     </figure>
   );
 }
 
-const livestreamEvents = [
-  { src: '/videos/BoBStream.gif', title: 'Band of Barbells Homecoming Meet', subtitle: 'Powerlifting Competition' },
-  { src: '/videos/MarchMadness.gif', title: 'Band of Barbells March Madness Meet', subtitle: 'Powerlifting Competition' },
-  { src: '/videos/ApexCupStream.gif', title: 'Afterburn Apex Cup', subtitle: 'Paddle Erg Competition' },
-];
+// Silent livestream clips: loop while on screen, pause off screen or for reduced motion; click toggles.
+function Loop({ src, poster, title, detail, ratio }: Clip) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(true);
+  const held = useRef(false); // the visitor paused it themselves
 
-const travelVideos = [
-  { src: '/videos/New York.mp4', title: 'New York, USA', subtitle: 'Part I' },
-  { src: '/videos/New York Food Tour.mp4', title: 'New York, USA', subtitle: 'Food Tour' },
-];
+  useEffect(() => {
+    const el = ref.current!;
+    if (reduced()) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !held.current) el.play().catch(() => {});
+      else el.pause();
+    }, { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-function VideoCard({ src, title, subtitle }: { src: string; title: string; subtitle: string }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-
-  function handlePlay() {
-    if (videoRef.current) {
-      videoRef.current.play();
-      setPlaying(true);
-    }
+  function toggle() {
+    const el = ref.current!;
+    held.current = !el.paused;
+    if (el.paused) el.play(); else el.pause();
   }
 
   return (
-    <div className={styles.videoCard}>
-      <div className={styles.videoWrap}>
-        <video
-          ref={videoRef}
-          playsInline
-          preload="metadata"
-          disablePictureInPicture
-          controlsList="nofullscreen nodownload"
-          controls={playing}
-          className={styles.video}
-          onEnded={() => setPlaying(false)}
-        >
-          <source src={src} type="video/mp4" />
-        </video>
-        {!playing && (
-          <div className={styles.overlay} onClick={handlePlay}>
-            <span className={styles.playText}>Click to play</span>
-          </div>
-        )}
+    <figure className={styles.tile}>
+      <div className={styles.frame} style={{ aspectRatio: ratio }}>
+        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} />
+        <button className={styles.play} aria-label={`${paused ? 'Play' : 'Pause'} ${title}`} onClick={toggle}>
+          <span>{paused ? '▶' : '❚❚'}</span>
+        </button>
       </div>
-      <p className={styles.videoTitle}>{title}<br/><span className={styles.videoSubtitle}>{subtitle}</span></p>
-    </div>
+      <figcaption>{title}<span>{detail}</span></figcaption>
+    </figure>
   );
 }
 
 export default function VideoPage() {
   return (
     <div className={styles.page}>
+      <h1 className={styles.title}>Video</h1>
 
       <section className={styles.section}>
-        <p className={styles.label}>Postcards, 2026</p>
-        <div className={styles.pcGrid}>
-          {postcards.map(p => <Postcard key={p.src} {...p} />)}
-        </div>
+        <h2 className={styles.label}>Postcards, 2026</h2>
+        <div className={styles.grid}>{postcards.map(c => <Tile key={c.src} {...c} />)}</div>
       </section>
 
-      <div className={styles.divider} />
-
       <section className={styles.section}>
-        <p className={styles.label}>Travel</p>
-        <div className={styles.videoGrid}>
-          {travelVideos.map((video) => (
-            <VideoCard key={video.src} src={video.src} title={video.title} subtitle={video.subtitle} />
-          ))}
-        </div>
+        <h2 className={styles.label}>Travel</h2>
+        <div className={styles.grid}>{travel.map(c => <Tile key={c.src} {...c} />)}</div>
       </section>
 
-      <div className={styles.divider} />
-
       <section className={styles.section}>
-        <p className={styles.label}>Live Production</p>
-        <div className={styles.gifGrid}>
-          {livestreamEvents.map((event, i) => (
-            <div key={i} className={styles.gifCard}>
-              <div className={styles.gifWrap}>
-                <img src={event.src} alt={event.title} className={styles.gif} />
-              </div>
-              <p className={styles.videoTitle}>{event.title}<br/><span className={styles.videoSubtitle}>{event.subtitle}</span></p>
-            </div>
-          ))}
-        </div>
+        <h2 className={styles.label}>Live production</h2>
+        <div className={styles.grid}>{live.map(c => <Loop key={c.src} {...c} />)}</div>
       </section>
 
       <footer className={styles.footer}>

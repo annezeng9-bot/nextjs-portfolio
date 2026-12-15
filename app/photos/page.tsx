@@ -1,12 +1,13 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { createPortal } from 'react-dom';
 import styles from './photos.module.css';
 
 const categories = [
   { label: 'Dragon Boat', key: 'dragonboat' },
   { label: 'Travel', key: 'travel' },
-  { label: 'Events', key: 'liveevents' },
+  { label: 'Events', key: 'events' },
   { label: 'iPhone', key: 'iphone' },
 ];
 
@@ -14,18 +15,18 @@ type Photo = { src: string; alt: string; w: number; h: number; location?: string
 
 const allPhotos: Record<string, Photo[]> = {
   dragonboat: [
-    { src: '/photos/dragonboat/20250809_CORA_068.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1245 },
-    { src: '/photos/dragonboat/20250809_CORA_244.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1251 },
-    { src: '/photos/dragonboat/20250809_CORA_464.jpg',                              alt: 'CORA 2025',    w: 1657, h: 1105 },
-    { src: '/photos/dragonboat/38023575_680254382315294_5997706964535083008_n.jpg', alt: 'Dragon boat',  w: 1803, h: 1201 },
-    { src: '/photos/dragonboat/20170709_MontrealChallenge_261.jpg',                 alt: 'Montreal 2017', w: 1629, h: 1086 },
-    { src: '/photos/dragonboat/20250809_CORA_371.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1233 },
-    { src: '/photos/dragonboat/20250809_CORA_437.jpg',                              alt: 'CORA 2025',    w: 1881, h: 1253 },
-    { src: '/photos/dragonboat/20250809_CORA_497.jpg',                              alt: 'CORA 2025',    w: 1872, h: 1247 },
-    { src: '/photos/dragonboat/38825363_689029981437734_8688260317689413632_n.jpg', alt: 'Dragon boat',  w: 1789, h: 1192 },
-    { src: '/photos/dragonboat/20250614_TIDBRF_Part1_011.jpg',                      alt: 'Tid Brf 2025', w: 1872, h: 1265 },
-    { src: '/photos/dragonboat/20250614_TIDBRF_Part2_031.jpg',                      alt: 'Tid Brf 2025', w: 1644, h: 1107 },
-    { src: '/photos/dragonboat/20250614_TIDBRF_Part2_220.jpg',                      alt: 'Tid Brf 2025', w: 1803, h: 1264 },
+    { src: '/photos/dragonboat/20250809_CORA_068.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1245, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/20250809_CORA_244.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1251, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/20250809_CORA_464.jpg',                              alt: 'CORA 2025',    w: 1657, h: 1105, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/38023575_680254382315294_5997706964535083008_n.jpg', alt: 'Dragon boat',  w: 1803, h: 1201, location: 'Dragon boat' },
+    { src: '/photos/dragonboat/20170709_MontrealChallenge_261.jpg',                 alt: 'Montreal 2017', w: 1629, h: 1086, location: 'Montreal Challenge', year: '2017' },
+    { src: '/photos/dragonboat/20250809_CORA_371.jpg',                              alt: 'CORA 2025',    w: 2048, h: 1233, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/20250809_CORA_437.jpg',                              alt: 'CORA 2025',    w: 1881, h: 1253, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/20250809_CORA_497.jpg',                              alt: 'CORA 2025',    w: 1872, h: 1247, location: 'CORA', year: '2025' },
+    { src: '/photos/dragonboat/38825363_689029981437734_8688260317689413632_n.jpg', alt: 'Dragon boat',  w: 1789, h: 1192, location: 'Dragon boat' },
+    { src: '/photos/dragonboat/20250614_TIDBRF_Part1_011.jpg',                      alt: 'Tid Brf 2025', w: 1872, h: 1265, location: 'TIDBRF', year: '2025' },
+    { src: '/photos/dragonboat/20250614_TIDBRF_Part2_031.jpg',                      alt: 'Tid Brf 2025', w: 1644, h: 1107, location: 'TIDBRF', year: '2025' },
+    { src: '/photos/dragonboat/20250614_TIDBRF_Part2_220.jpg',                      alt: 'Tid Brf 2025', w: 1803, h: 1264, location: 'TIDBRF', year: '2025' },
   ],
   threebythree: [
     { src: '/photos/3x3/20260408_3v3_1.jpg', alt: '3x3 2026', w: 1365, h: 2048 },
@@ -55,7 +56,7 @@ const allPhotos: Record<string, Photo[]> = {
     { src: '/photos/travel/20250402_Fuzhou_003.jpg',    alt: 'Fuzhou',      w: 900,  h: 1350, location: 'Fuzhou',      year: '2025' },
     { src: '/photos/travel/20250403_Fuzhou_004.jpg',    alt: 'Fuzhou',      w: 900,  h: 1350, location: 'Fuzhou',      year: '2025' },
   ],
-  liveevents: [
+  events: [
     { src: '/photos/live events/20230827_BP_Encore_001.jpg',        alt: 'Blackpink @ Dodger Stadium',                            w: 1800, h: 1200, location: 'Blackpink @ Dodger Stadium',                            year: '2023' },
     { src: '/photos/live events/20241102_Kings_02308.jpg',          alt: 'Vince Carter Retirement Ceremony',                      w: 1800, h: 1200, location: 'Vince Carter Retirement Ceremony',                      year: '2024' },
     { src: '/photos/live events/20240212_Raptors_002.jpg',          alt: 'Raptors vs Spurs @ Air Canada Centre',                  w: 1800, h: 1200, location: 'Raptors vs Spurs @ Air Canada Centre',                  year: '2024' },
@@ -91,130 +92,123 @@ const allPhotos: Record<string, Photo[]> = {
   ],
 };
 
-function VideoCard({ item }: { item: Photo }) {
-  const [playing, setPlaying] = useState(true);
-  const [hovered, setHovered] = useState(false);
+
+const caption = (p: Photo) => [p.location, p.year].filter(Boolean).join(', ');
+
+function Tile({ item, priority, onOpen }: { item: Photo; priority?: boolean; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  function handlePlay() {
-    if (videoRef.current) { videoRef.current.muted = false; videoRef.current.play(); }
-  }
-
-  const aspectPct = item.h && item.w ? (item.h / item.w * 100).toFixed(2) + '%' : '66.67%';
-
   return (
-    <div
-      className={`${styles.card} ${loaded ? '' : styles.loading}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={!playing ? handlePlay : undefined}
-      style={{ cursor: playing ? 'default' : 'pointer' }}
-    >
-      <div style={{ position: 'relative', width: '100%', paddingBottom: playing ? 0 : aspectPct, aspectRatio: playing && !loaded ? `${item.w} / ${item.h}` : undefined, background: loaded ? '#111' : undefined, overflow: 'hidden' }}>
-        <video
-          ref={videoRef}
-          playsInline
-          autoPlay
-          muted
-          loop
-          preload="auto"
-          controls={playing}
-          onEnded={() => setPlaying(false)}
-          onLoadedData={() => setLoaded(true)}
-          style={{ position: playing ? 'static' : 'absolute', top: 0, left: 0, width: '100%', height: playing ? 'auto' : '100%', display: 'block', objectFit: 'cover', pointerEvents: playing ? 'auto' : 'none' }}
-        >
-          <source src={item.src} type="video/mp4" />
-        </video>
-        {!playing && (
+    <figure className={styles.fig}>
+      <button
+        className={`${styles.card} ${loaded ? '' : styles.loading}`}
+        style={{ aspectRatio: `${item.w} / ${item.h}` }}
+        onClick={onOpen}
+        aria-label={`Open ${caption(item) || item.alt}`}
+      >
+        {item.type === 'video' ? (
           <>
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-              <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(0,0,0,0.45)', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ width: 0, height: 0, borderTop: '7px solid transparent', borderBottom: '7px solid transparent', borderLeft: '12px solid rgba(255,255,255,0.9)', marginLeft: 3 }} />
-              </div>
-            </div>
-            <div className={styles.overlay} style={{ opacity: hovered ? 1 : 0, pointerEvents: 'none' }}>
-              <span className={styles.overlayText}>
-                {(item.location || item.year) ? [item.location, item.year].filter(Boolean).join(', ') : 'Play'}
-              </span>
-            </div>
+            <video src={item.src} muted loop autoPlay playsInline preload="metadata" className={`${styles.cardImg} ${loaded ? styles.shown : ''}`} onLoadedData={() => setLoaded(true)} />
+            <span className={styles.badge}>▶ video</span>
           </>
+        ) : (
+          <Image
+            src={item.src}
+            alt={caption(item) || item.alt}
+            width={item.w}
+            height={item.h}
+            priority={priority}
+            sizes="(max-width: 768px) 50vw, (max-width: 1100px) 33vw, 25vw"
+            className={`${styles.cardImg} ${loaded ? styles.shown : ''}`}
+            onLoad={() => setLoaded(true)}
+          />
         )}
-      </div>
-    </div>
+      </button>
+      {caption(item) && (
+        <figcaption><span>{item.location}</span><span>{item.year}</span></figcaption>
+      )}
+    </figure>
   );
 }
 
-function MediaCard({ item, priority }: { item: Photo; priority?: boolean }) {
-  if (item.type === 'video') return <VideoCard item={item} />;
-  return <PhotoCard photo={item} priority={priority} />;
-}
+// Full-size viewer: arrows or ← → to move, Esc or the backdrop to close, focus stays inside.
+function Viewer({ items, index, setIndex, onClose }: { items: Photo[]; index: number; setIndex: (i: number) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const item = items[index];
+  const go = (d: number) => setIndex((index + d + items.length) % items.length);
 
-function PhotoCard({ photo, priority }: { photo: Photo; priority?: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const ratio = photo.h && photo.w ? `${photo.w} / ${photo.h}` : '3 / 2';
-  return (
-    <div
-      className={`${styles.card} ${loaded ? '' : styles.loading}`}
-      style={{ aspectRatio: ratio }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <Image
-        src={photo.src}
-        alt={photo.alt}
-        width={photo.w}
-        height={photo.h}
-        priority={priority}
-        sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1100px) 33vw, 25vw"
-        className={`${styles.cardImg} ${loaded ? styles.shown : ''}`}
-        onLoad={() => setLoaded(true)}
-      />
-      {(photo.location || photo.year) && (
-        <div className={styles.overlay} style={{ opacity: hovered ? 1 : 0 }}>
-          <span className={styles.overlayText}>
-            {[photo.location, photo.year].filter(Boolean).join(', ')}
-          </span>
-        </div>
-      )}
-    </div>
+  useEffect(() => {
+    ref.current?.querySelector('button')?.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === 'Escape') onClose();
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'Tab') {
+      const b = [...ref.current!.querySelectorAll('button')];
+      const f = b.indexOf(document.activeElement as HTMLButtonElement);
+      e.preventDefault();
+      b[(f + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+    }
+  }
+
+  // Portal to <body>: the page's fade-in animation would otherwise trap position: fixed under the nav.
+  return createPortal(
+    <div ref={ref} className={styles.viewer} role="dialog" aria-modal="true" aria-label={caption(item) || item.alt} onKeyDown={onKey}>
+      <button className={styles.close} onClick={onClose} aria-label="Close">×</button>
+      <div className={styles.stage} onClick={e => e.target === e.currentTarget && onClose()}>
+        {item.type === 'video'
+          ? <video key={item.src} src={item.src} controls autoPlay playsInline />
+          : <Image key={item.src} src={item.src} alt={caption(item) || item.alt} width={item.w} height={item.h} sizes="90vw" />}
+      </div>
+      <button className={styles.prev} onClick={() => go(-1)} aria-label="Previous">←</button>
+      <button className={styles.next} onClick={() => go(1)} aria-label="Next">→</button>
+      <div className={styles.bar}><span>{caption(item)}</span><span>{index + 1} / {items.length}</span></div>
+    </div>,
+    document.body,
   );
 }
 
 export default function PhotosPage() {
   const [active, setActive] = useState('dragonboat');
-  const photos = allPhotos[active] ?? [];
+  const [open, setOpen] = useState<number | null>(null);
+  const lastTile = useRef<HTMLElement | null>(null);
 
-  const gridClass = active === 'travel' || active === 'iphone' || active === 'liveevents'
-    ? styles.grid + ' ' + styles.gridTight
-    : active === 'threebythree'
-    ? styles.gridFour
-    : styles.grid;
+  // The tab lives in the URL (#travel), so back, refresh and shared links all land on it.
+  useEffect(() => {
+    const read = () => { const h = location.hash.slice(1); setActive(allPhotos[h] && categories.some(c => c.key === h) ? h : 'dragonboat'); setOpen(null); };
+    read();
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
+
+  const photos = allPhotos[active] ?? [];
+  const gridClass = active === 'dragonboat' ? styles.grid : `${styles.grid} ${styles.gridTight}`;
 
   return (
     <div className={styles.page}>
-      <div className={styles.subNav}>
+      <h1 className={styles.title}>Photos</h1>
+
+      <nav className={styles.subNav} aria-label="Photo categories">
         {categories.map(({ label, key }) => (
-          <a
-            key={key}
-            href="#"
-            className={styles.subNavLink + (active === key ? ' ' + styles.subNavActive : '')}
-            onClick={(e) => { e.preventDefault(); setActive(key); }}
-          >
-            {label}
+          <a key={key} href={`#${key}`} className={styles.subNavLink} aria-current={active === key ? 'page' : undefined}>
+            {label}<span>{allPhotos[key].length}</span>
           </a>
         ))}
-      </div>
+      </nav>
 
       <div className={gridClass}>
         {photos.map((item, i) => (
-          <MediaCard key={item.src} item={item} priority={i < 8} />
+          <Tile key={item.src} item={item} priority={i < 8} onOpen={() => { lastTile.current = document.activeElement as HTMLElement; setOpen(i); }} />
         ))}
-        {photos.length === 0 && (
-          <p className={styles.empty}>No photos yet in this category.</p>
-        )}
       </div>
+
+      {open !== null && (
+        <Viewer items={photos} index={open} setIndex={setOpen} onClose={() => { setOpen(null); lastTile.current?.focus(); }} />
+      )}
 
       <footer className={styles.footer}>
         <p>&copy; {new Date().getFullYear()} Anne Zeng. All rights reserved.</p>

@@ -35,6 +35,7 @@ export default function Nav() {
           className={styles.menuToggle}
           onClick={() => setOpen(o => !o)}
           aria-label="Toggle menu"
+          aria-expanded={open}
         >
           <div className={styles.hamburger + (open ? ' ' + styles.hamburgerOpen : '')}>
             <span />

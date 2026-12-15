@@ -9,6 +9,7 @@ const links = [
   { href: '/about', label: 'About' },
   { href: '/galleries', label: 'Galleries' },
   { href: '/video', label: 'Video' },
+  { href: '/work', label: 'Work' },
 ];
 
 export default function Nav() {

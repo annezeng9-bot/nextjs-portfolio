@@ -24,5 +24,5 @@ export function useNowPlaying() {
 export default function NowPlaying({ className }: { className?: string }) {
   const { track } = useNowPlaying();
   if (!track) return <span>Whatever ListenBrainz says</span>;
-  return <span className={track.live ? className : undefined}>{track.artist} · {track.name}</span>;
+  return <span className={track.live ? className : undefined}>{track.name} · {track.artist}</span>;
 }

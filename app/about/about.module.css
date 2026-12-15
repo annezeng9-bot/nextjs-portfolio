@@ -9,6 +9,10 @@
   grid-template-columns: 380px minmax(0, 1fr);
   column-gap: 72px;
 }
+.top { grid-template-areas: "photo head" "photo cur"; grid-template-rows: auto 1fr; }
+.top .photo { grid-area: photo; }
+.head { grid-area: head; }
+.cur { grid-area: cur; }
 
 .photo {
   width: 100%;
@@ -29,7 +33,9 @@
 }
 
 .roles { margin-top: 16px; font-size: 14px; color: var(--grey-600); }
-.roles span + span::before { content: '·'; margin: 0 10px; color: var(--grey-400); }
+.roles span { white-space: nowrap; }
+/* separator hangs at the end of a line, never starts one */
+.roles span:not(:last-child)::after { content: '·'; margin: 0 4px 0 10px; color: var(--grey-400); }
 
 .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #666; }
 
@@ -45,6 +51,7 @@
   transition: background 0.15s ease;
 }
 .cur > a:hover { background: var(--grey-100); }
+.plain > span:nth-child(2) { color: var(--grey-600); }
 .cur > a:focus-visible { outline: 1px solid var(--black); outline-offset: -1px; }
 .arr { color: #666; text-align: right; transition: transform 0.15s ease, color 0.15s ease; }
 .cur > a:hover .arr { transform: translateX(3px); color: var(--black); }
@@ -68,6 +75,8 @@
 .v { font-size: 15px; margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
 .v a { border-bottom: 0.5px solid var(--grey-400); transition: border-color 0.15s ease; }
 .v a:hover { border-color: var(--black); }
+.ext { font-size: 11px; color: #666; margin-left: 3px; }
+.h { font-size: 13px; font-weight: 500; }
 .skillset { font-size: 14px; line-height: 1.7; margin-top: 8px; }
 /* separator hangs at the end of a line, never starts one */
 .skillset span:not(:last-child)::after { content: '\00a0· '; color: var(--grey-500); }
@@ -88,9 +97,15 @@
 @media (max-width: 760px) {
   .page { padding: 32px 20px 0; }
   .split { grid-template-columns: 1fr; row-gap: 24px; }
-  .photo { max-width: 360px; }
-  .name { font-size: 40px; }
-  .cur > a, .cur > div { grid-template-columns: 120px minmax(0, 1fr) 20px; font-size: 14px; }
+  /* name first, small square photo beside it */
+  .top { grid-template-columns: minmax(0, 1fr) 104px; grid-template-areas: "head photo" "cur cur"; column-gap: 16px; row-gap: 0; }
+  .top .photo { aspect-ratio: 1; align-self: start; }
+  .name { font-size: 34px; }
+  .roles { font-size: 13px; line-height: 1.7; }
+  .roles span:not(:last-child)::after { margin: 0 2px 0 6px; }
+  .cur { margin-top: 24px; }
+  .cur > a, .cur > div { grid-template-columns: 132px minmax(0, 1fr) 16px; font-size: 14px; padding: 14px 8px; }
+  .cur .k { white-space: nowrap; font-size: 10px; }
   .three { grid-template-columns: 1fr; row-gap: 20px; }
   .strip { margin-top: 40px; }
 }

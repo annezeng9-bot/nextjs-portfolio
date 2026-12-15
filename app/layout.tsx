@@ -25,7 +25,7 @@ const monumentRegular = localFont({
 
 export const metadata: Metadata = {
   title: 'Anne Zeng',
-  description: 'Photography portfolio by Anne Zeng, based in Toronto.',
+  description: 'Anne Zeng: data tools, photography and video, based in Toronto.',
   robots: {
     index: false,
     follow: false,

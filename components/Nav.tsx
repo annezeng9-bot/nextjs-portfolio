@@ -5,11 +5,11 @@ import { useState } from 'react';
 import styles from './Nav.module.css';
 
 const links = [
-  { href: '/', label: 'Portfolio' },
-  { href: '/about', label: 'About' },
-  { href: '/galleries', label: 'Galleries' },
-  { href: '/video', label: 'Video' },
   { href: '/work', label: 'Work' },
+  { href: '/data', label: 'Data' },
+  { href: '/photos', label: 'Photos' },
+  { href: '/video', label: 'Video' },
+  { href: '/about', label: 'About' },
 ];
 
 export default function Nav() {
@@ -24,7 +24,7 @@ export default function Nav() {
         <ul className={styles.links}>
           {links.map(({ href, label }) => (
             <li key={href}>
-              <Link href={href} className={styles.link + (pathname === href ? ' ' + styles.active : '')}>
+              <Link href={href} className={styles.link + (pathname.startsWith(href) ? ' ' + styles.active : '')}>
                 {label}
               </Link>
             </li>
@@ -49,7 +49,7 @@ export default function Nav() {
           <Link
             key={href}
             href={href}
-            className={styles.mobileLink + (pathname === href ? ' ' + styles.mobileLinkActive : '')}
+            className={styles.mobileLink + (pathname.startsWith(href) ? ' ' + styles.mobileLinkActive : '')}
             onClick={() => setOpen(false)}
           >
             {label}

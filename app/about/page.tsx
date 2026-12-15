@@ -1,54 +1,67 @@
 import Image from 'next/image';
+import Link from 'next/link';
+import NowPlaying from './NowPlaying';
 import styles from './about.module.css';
+
+const ROLES = ['Sr. Data Analyst', 'Sports photographer', 'Card collector', 'Jalen researcher'];
+
+const SKILLS: [string, string[]][] = [
+  ['Data', ['Power BI', 'SQL', 'BigQuery', 'Power Automate', 'Python', 'Excel and SharePoint']],
+  ['Building', ['Internal web tools', 'Automated data pipelines', 'Legacy-system automation', 'Personal dashboards and web apps', 'Building with Claude']],
+  ['Camera', ['Sports photography', 'Event coverage', 'Lightroom', 'DaVinci Resolve']],
+];
 
 export default function AboutPage() {
   return (
     <div className={styles.page}>
-      <div className={styles.layout}>
+      <div className={`${styles.split} ${styles.top}`}>
+        <Image
+          src="/photos/portrait.jpg"
+          alt="Anne Zeng on a desert trail"
+          width={1030}
+          height={1030}
+          priority
+          className={styles.photo}
+        />
+        <div>
+          <h1 className={styles.name}>Anne<br />Zeng</h1>
+          <p className={styles.roles}>{ROLES.map(r => <span key={r}>{r}</span>)}</p>
 
-        <div className={styles.imageCol}>
-          <div className={styles.imageWrap}>
-            <Image
-              src="/photos/portrait.jpg"
-              alt="Anne Zeng"
-              width={1030}
-              height={1030}
-              style={{ width: '100%', height: 'auto', display: 'block' }}
-            />
+          <div className={styles.cur}>
+            <Link href="/work/metro-transfers"><span className={styles.k}>Currently building</span><span>Metro Transfers</span><span className={styles.arr} aria-hidden="true">→</span></Link>
+            <Link href="/photos"><span className={styles.k}>Last shoot</span><span>CORA Eastern Sprint Championships</span><span className={styles.arr} aria-hidden="true">→</span></Link>
+            <Link href="/data/music"><span className={styles.k}>Listening to</span><NowPlaying className={styles.live} /><span className={styles.arr} aria-hidden="true">→</span></Link>
+            <div><span className={styles.k}>Watching</span><span>WNBA and NCAAW, a lot</span><span /></div>
+            <Link href="/data/workout"><span className={styles.k}>Lifting</span><span>660 pull-ups this year</span><span className={styles.arr} aria-hidden="true">→</span></Link>
+            <Link href="/collection"><span className={styles.k}>Collecting</span><span>40+ graded cards</span><span className={styles.arr} aria-hidden="true">→</span></Link>
           </div>
-          <a href="mailto:info@annezeng.site" className={styles.emailUnderPhoto}>info@annezeng.site</a>
         </div>
-
-        <div className={styles.textCol}>
-          <h1 className={styles.name}>Hi, I&apos;m Anne.</h1>
-          <p className={styles.tagline}>Toronto-based Sports Photographer</p>
-
-          <blockquote className={styles.quote}>
-            &ldquo;Y&apos;ALL KNOW WHAT TODAY IS. TODAY IS TACOOOO TUESDAAAAY&rdquo;
-            <cite className={styles.quoteCite}>— LeBron James</cite>
-          </blockquote>
-
-          <div className={styles.divider} />
-
-          <div className={styles.contact}>
-            <a href="https://www.instagram.com/annezmedia/" target="_blank" rel="noopener noreferrer" className={styles.iconLink} aria-label="Instagram">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-                <circle cx="12" cy="12" r="4"/>
-                <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" stroke="none"/>
-              </svg>
-            </a>
-            <a href="https://www.facebook.com/annezmedia/" target="_blank" rel="noopener noreferrer" className={styles.iconLink} aria-label="Facebook">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
-              </svg>
-            </a>
-          </div>
-
-          <a href="/collection" className={styles.collectionLink}>Check out my card collection!</a>
-        </div>
-
       </div>
+
+      <div className={`${styles.split} ${styles.strip}`}>
+        <div><p className={styles.k}>Based in</p><p className={styles.v}>Toronto</p></div>
+        <div className={styles.three}>
+          <div><p className={styles.k}>Day job</p><p className={styles.v}>Sr. Data Analyst, Centre of Excellence</p></div>
+          <div><p className={styles.k}>Interests</p><p className={styles.v}>Softball, volleyball, basketball, card collecting, video games (GTA VI, NBA 2K, RDR 2)</p></div>
+          <div>
+            <p className={styles.k}>Say hi</p>
+            <p className={styles.v}>
+              <a href="mailto:info@annezeng.site">info@annezeng.site</a><br />
+              <a href="https://www.instagram.com/annezmedia/" target="_blank" rel="noopener noreferrer">@annezmedia</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className={`${styles.split} ${styles.strip}`}>
+        <div><p className={styles.k}>Skills</p></div>
+        <div className={styles.three}>
+          {SKILLS.map(([group, items]) => (
+            <div key={group}><p className={styles.k}>{group}</p><p className={styles.skillset}>{items.map(i => <span key={i}>{i}</span>)}</p></div>
+          ))}
+        </div>
+      </div>
+
       <footer className={styles.footer}>
         <p>&copy; {new Date().getFullYear()} Anne Zeng. All rights reserved.</p>
       </footer>

@@ -1,0 +1,8 @@
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 40px; }
+.crumb { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey-500); }
+.crumb a:hover { color: var(--black); }
+.crumb span { color: var(--black); }
+.sw { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw a { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--grey-300); color: var(--grey-600); transition: border-color 0.15s ease, color 0.15s ease; }
+.sw a:hover { border-color: var(--black); color: var(--black); }
+.sw a[aria-current='page'] { background: var(--black); border-color: var(--black); color: #fff; }
